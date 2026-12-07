@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Semantic Picker Search</string>
+    <string name="indexing_channel_name">Semantic Photo Indexing</string>
+    <string name="indexing_channel_desc">Shows progress while generating offline MobileCLIP embeddings and OCR text</string>
+</resources>
