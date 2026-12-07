@@ -275,6 +275,7 @@ fun MainScreen(
                     onRequestMediaPermission = onRequestMediaPermission,
                     onStartIncrementalIndex = { SemanticIndexingWorker.enqueue(context, forceReindex = false) },
                     onForceReindex = { SemanticIndexingWorker.enqueue(context, forceReindex = true) },
+                    onOcrRescan = { SemanticIndexingWorker.enqueueOcrRescan(context) },
                     onStopIndexing = { SemanticIndexingWorker.cancel(context) },
                     onOpenCloudMediaSettings = onOpenCloudMediaSettings,
                     onTestSystemPicker = {
@@ -557,7 +558,7 @@ private fun SemanticSearchTab(
                                 }
                             }
                             hit.semanticSimilarity?.let { sim ->
-                                if (sim >= 0.18f) {
+                                if (sim >= SemanticSearchDatabase.DEFAULT_MIN_SIMILARITY) {
                                     Box(
                                         modifier = Modifier
                                             .clip(CircleShape)
@@ -589,6 +590,7 @@ private fun ModelAndIndexTab(
     onRequestMediaPermission: () -> Unit,
     onStartIncrementalIndex: () -> Unit,
     onForceReindex: () -> Unit,
+    onOcrRescan: () -> Unit,
     onStopIndexing: () -> Unit,
     onOpenCloudMediaSettings: () -> Unit,
     onTestSystemPicker: () -> Unit,
@@ -765,6 +767,18 @@ private fun ModelAndIndexTab(
                             Icon(Icons.Rounded.Refresh, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
                             Text("Rebuild")
+                        }
+                    }
+                    if (indexingState.stats.withEmbeddingsCount > 0) {
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = onOcrRescan,
+                            enabled = hasMediaPermission,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.TextFields, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Boost Meme OCR (Keep Vectors)")
                         }
                     }
                 }

@@ -42,10 +42,11 @@ class SemanticIndexingWorker(
         if (!hasPerm) return Result.success()
 
         val forceReindex = inputData.getBoolean(KEY_FORCE_REINDEX, false)
+        val ocrRescanOnly = inputData.getBoolean(KEY_OCR_RESCAN_ONLY, false)
         val isAutoTrigger = inputData.getBoolean(KEY_AUTO_TRIGGER, false)
 
         if (!indexingMutex.tryLock()) {
-            if (forceReindex) {
+            if (forceReindex || ocrRescanOnly) {
                 indexingMutex.lock()
             } else {
                 // Another indexing pass is already running; mark a follow-up check so progress never flickers.
@@ -57,18 +58,26 @@ class SemanticIndexingWorker(
         val indexer = SemanticIndexer(applicationContext, app.database, app.clipEngine)
 
         if (!isAutoTrigger) {
-            trySetForeground(0, 0, "Scanning photo library...")
+            trySetForeground(0, 0, if (ocrRescanOnly) "Re-scanning meme & photo text..." else "Scanning photo library...")
         }
 
         return try {
-            indexer.indexAll(forceReindex = forceReindex) { processed, total, name ->
-                if (!isAutoTrigger || total >= 15) {
-                    if (processed % 12 == 0 || processed == total) {
+            if (ocrRescanOnly) {
+                indexer.rescanOcrOnly { processed, total, name ->
+                    if (processed % 24 == 0 || processed == total) {
                         trySetForeground(processed, total, name)
                     }
                 }
+            } else {
+                indexer.indexAll(forceReindex = forceReindex) { processed, total, name ->
+                    if (!isAutoTrigger || total >= 15) {
+                        if (processed % 12 == 0 || processed == total) {
+                            trySetForeground(processed, total, name)
+                        }
+                    }
+                }
             }
-            if (!isStopped && pendingAutoRescan.getAndSet(false)) {
+            if (!isStopped && !ocrRescanOnly && pendingAutoRescan.getAndSet(false)) {
                 indexer.indexAll(forceReindex = false) { processed, total, name ->
                     if (processed % 12 == 0 || processed == total) {
                         trySetForeground(processed, total, name)
@@ -132,6 +141,7 @@ class SemanticIndexingWorker(
         const val AUTO_TRIGGER_WORK_NAME = "semantic_media_auto_trigger"
         const val PERIODIC_WORK_NAME = "semantic_media_periodic_sync"
         const val KEY_FORCE_REINDEX = "force_reindex"
+        const val KEY_OCR_RESCAN_ONLY = "ocr_rescan_only"
         const val KEY_AUTO_TRIGGER = "auto_trigger"
         private const val NOTIFICATION_ID = 2001
 
@@ -152,6 +162,15 @@ class SemanticIndexingWorker(
                 if (forceReindex) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
                 request
             )
+        }
+
+        fun enqueueOcrRescan(context: Context) {
+            val wm = WorkManager.getInstance(context)
+            wm.cancelUniqueWork(AUTO_TRIGGER_WORK_NAME)
+            val request = OneTimeWorkRequestBuilder<SemanticIndexingWorker>()
+                .setInputData(workDataOf(KEY_OCR_RESCAN_ONLY to true))
+                .build()
+            wm.enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.REPLACE, request)
         }
 
         fun cancel(context: Context) {

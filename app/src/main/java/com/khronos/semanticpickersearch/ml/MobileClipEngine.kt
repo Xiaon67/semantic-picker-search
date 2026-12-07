@@ -68,6 +68,27 @@ class MobileClipEngine(context: Context) {
     }
 
     fun encodeText(query: String): FloatArray {
+        val clean = query.trim()
+        val base = encodeRawText(clean)
+        val lower = clean.lowercase()
+        val wordCount = clean.split(Regex("\\s+")).count { it.isNotEmpty() }
+        val shouldEnsemble = wordCount in 1..5 &&
+            !lower.startsWith("a photo") &&
+            !lower.startsWith("an image") &&
+            !lower.startsWith("a picture") &&
+            !lower.startsWith("a screenshot")
+
+        if (!shouldEnsemble) return base
+
+        val prompted = encodeRawText("a photo of $clean")
+        val combined = FloatArray(EMBED_DIM)
+        for (i in 0 until EMBED_DIM) {
+            combined[i] = 0.60f * base[i] + 0.40f * prompted[i]
+        }
+        return l2Normalize(combined)
+    }
+
+    private fun encodeRawText(query: String): FloatArray {
         val session = getOrCreateTextSession()
         val ids = tokenizer.tokenize(query)
         val buffer = LongBuffer.wrap(ids)
@@ -86,32 +107,25 @@ class MobileClipEngine(context: Context) {
         // shortest_edge=256, center_crop=256x256, rescale=1/255, do_normalize=false
         val w = src.width
         val h = src.height
-        val scale = INPUT_SIZE.toFloat() / minOf(w, h).toFloat()
-        val scaledW = maxOf(INPUT_SIZE, (w * scale).roundToInt())
-        val scaledH = maxOf(INPUT_SIZE, (h * scale).roundToInt())
+        val cropSize = minOf(w, h).coerceAtLeast(1)
+        val cropX = ((w - cropSize) / 2).coerceAtLeast(0)
+        val cropY = ((h - cropSize) / 2).coerceAtLeast(0)
 
-        val cropped = Bitmap.createBitmap(INPUT_SIZE, INPUT_SIZE, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(cropped)
-        canvas.drawColor(Color.BLACK)
-
-        val left = (scaledW - INPUT_SIZE) / 2
-        val top = (scaledH - INPUT_SIZE) / 2
-        val srcLeft = (left / scale).roundToInt().coerceIn(0, maxOf(0, w - 1))
-        val srcTop = (top / scale).roundToInt().coerceIn(0, maxOf(0, h - 1))
-        val srcRight = ((left + INPUT_SIZE) / scale).roundToInt().coerceIn(srcLeft + 1, w)
-        val srcBottom = ((top + INPUT_SIZE) / scale).roundToInt().coerceIn(srcTop + 1, h)
-
-        val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
-        canvas.drawBitmap(
-            src,
-            Rect(srcLeft, srcTop, srcRight, srcBottom),
-            Rect(0, 0, INPUT_SIZE, INPUT_SIZE),
-            paint
-        )
+        val square = if (cropX == 0 && cropY == 0 && cropSize == w && cropSize == h) {
+            src
+        } else {
+            Bitmap.createBitmap(src, cropX, cropY, cropSize, cropSize)
+        }
+        val resized = if (square.width == INPUT_SIZE && square.height == INPUT_SIZE) {
+            square
+        } else {
+            Bitmap.createScaledBitmap(square, INPUT_SIZE, INPUT_SIZE, true)
+        }
 
         val pixels = IntArray(INPUT_SIZE * INPUT_SIZE)
-        cropped.getPixels(pixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
-        cropped.recycle()
+        resized.getPixels(pixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
+        if (resized !== square && resized !== src) resized.recycle()
+        if (square !== src) square.recycle()
 
         val planeSize = INPUT_SIZE * INPUT_SIZE
         val byteBuf = ByteBuffer.allocateDirect(3 * planeSize * 4).order(ByteOrder.nativeOrder())

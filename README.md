@@ -5,7 +5,7 @@
 <br/><br/>
 
 [![Showcase Site](https://img.shields.io/badge/Live_Showcase-Custom_CSS_Page-10b981?style=for-the-badge&logo=googlechrome&logoColor=white)](https://xiaon67.github.io/semantic-picker-search/)
-[![Download Universal APK](https://img.shields.io/badge/Download_APK-v1.0.0_(280.5_MiB)-059669?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Xiaon67/semantic-picker-search/releases/latest)
+[![Download Universal APK](https://img.shields.io/badge/Download_APK-v1.1.0_(280.5_MiB)-059669?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Xiaon67/semantic-picker-search/releases/latest)
 [![Previous Lighter App](https://img.shields.io/badge/Lighter_Version-Offline_Picker_Search-3b82f6?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Xiaon67/offline-picker-search)
 [![License: MIT](https://img.shields.io/badge/License-MIT-fde047?style=for-the-badge)](LICENSE)
 
@@ -72,7 +72,7 @@ Building on **[Offline Picker Search](https://github.com/Xiaon67/offline-picker-
 
 ## How to Use It
 
-1. **Install & Index:** Download `SemanticPickerSearch-v1.0.0-universal.apk` from [Releases](../../releases), grant Photo Access, and tap **Start Index**. Keep **Auto-index new images** enabled so new photos & screenshots encode automatically via `WorkManager` `ContentUriTrigger`.
+1. **Install & Index:** Download `SemanticPickerSearch-v1.1.0-universal.apk` from [Releases](../../releases), grant Photo Access, and tap **Start Index**. Keep **Auto-index new images** enabled so new photos & screenshots encode automatically via `WorkManager` `ContentUriTrigger`. *(Upgrading from v1.0.0 preserves your existing vector index; tap **Boost Meme OCR (Keep Vectors)** to re-scan memes at 1280px without re-encoding vectors.)*
 2. **One-Time ADB Allowlist Setup:** Connect USB Debugging and run:
    ```bash
    adb shell device_config put mediaprovider cloud_media_feature_enabled true

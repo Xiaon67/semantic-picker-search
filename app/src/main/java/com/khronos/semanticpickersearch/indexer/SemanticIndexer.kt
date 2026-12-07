@@ -245,6 +245,160 @@ class SemanticIndexer(
         }
     }
 
+    suspend fun rescanOcrOnly(
+        onProgress: suspend (processed: Int, total: Int, currentName: String) -> Unit
+    ): Int {
+        val deviceImages = withContext(Dispatchers.IO) { scanDeviceImages() }
+        val existingStats = withContext(Dispatchers.IO) { database.getStats() }
+
+        SemanticIndexingStateHolder.update {
+            it.copy(
+                isRunning = true,
+                processed = 0,
+                totalToProcess = deviceImages.size,
+                totalDeviceImages = deviceImages.size,
+                itemsPerSecond = 0f,
+                currentFileName = "",
+                lastError = null,
+                stats = existingStats
+            )
+        }
+
+        if (deviceImages.isEmpty()) {
+            SemanticIndexingStateHolder.update {
+                it.copy(isRunning = false, stats = database.getStats())
+            }
+            return 0
+        }
+
+        val startMs = SystemClock.elapsedRealtime()
+        val nextIdx = AtomicInteger(0)
+        val processedCount = AtomicInteger(0)
+        val batchLock = Any()
+        val batch = ArrayList<IndexedMedia>(BATCH_SIZE)
+
+        suspend fun flushOcrBatch(forceStats: Boolean) {
+            val toWrite: List<IndexedMedia> = synchronized(batchLock) {
+                if (batch.isEmpty()) return
+                val copy = ArrayList(batch)
+                batch.clear()
+                copy
+            }
+            withContext(Dispatchers.IO) {
+                database.updateOcrBatch(toWrite)
+            }
+            if (forceStats) {
+                val stats = withContext(Dispatchers.IO) { database.getStats() }
+                SemanticIndexingStateHolder.update { it.copy(stats = stats) }
+            }
+        }
+
+        try {
+            coroutineScope {
+                val workerCount = OCR_WORKER_CONCURRENCY.coerceAtMost(deviceImages.size)
+                repeat(workerCount) {
+                    launch(Dispatchers.Default) {
+                        while (true) {
+                            val idx = nextIdx.getAndIncrement()
+                            if (idx >= deviceImages.size) break
+
+                            val img = deviceImages[idx]
+                            val ocrText = extractOcrOnly(img)
+                            val updated = IndexedMedia(
+                                mediaId = img.id,
+                                dateModified = img.dateModified,
+                                dateTaken = img.dateTaken,
+                                displayName = img.displayName,
+                                bucketName = img.bucketName,
+                                ocrText = ocrText,
+                                hasEmbedding = true,
+                                indexedAt = System.currentTimeMillis()
+                            )
+
+                            var shouldFlush = false
+                            synchronized(batchLock) {
+                                batch.add(updated)
+                                if (batch.size >= BATCH_SIZE) shouldFlush = true
+                            }
+                            if (shouldFlush) flushOcrBatch(forceStats = true)
+
+                            val done = processedCount.incrementAndGet()
+                            if (done % 12 == 0 || done == deviceImages.size) {
+                                val elapsedSec = ((SystemClock.elapsedRealtime() - startMs) / 1000f).coerceAtLeast(0.1f)
+                                val currentProcessed = processedCount.get()
+                                val rate = currentProcessed / elapsedSec
+                                SemanticIndexingStateHolder.update {
+                                    it.copy(
+                                        processed = maxOf(it.processed, currentProcessed),
+                                        itemsPerSecond = rate,
+                                        currentFileName = img.displayName
+                                    )
+                                }
+                                onProgress(currentProcessed, deviceImages.size, img.displayName)
+                            }
+                        }
+                    }
+                }
+            }
+
+            flushOcrBatch(forceStats = true)
+            val finalStats = withContext(Dispatchers.IO) { database.getStats() }
+            val totalDone = processedCount.get()
+            SemanticIndexingStateHolder.update {
+                it.copy(
+                    isRunning = false,
+                    processed = maxOf(it.processed, totalDone),
+                    currentFileName = "",
+                    stats = finalStats
+                )
+            }
+            return totalDone
+        } catch (ce: CancellationException) {
+            val remaining = synchronized(batchLock) {
+                val copy = ArrayList(batch)
+                batch.clear()
+                copy
+            }
+            if (remaining.isNotEmpty()) database.updateOcrBatch(remaining)
+            SemanticIndexingStateHolder.update {
+                it.copy(isRunning = false, stats = database.getStats())
+            }
+            throw ce
+        } catch (t: Throwable) {
+            val remaining = synchronized(batchLock) {
+                val copy = ArrayList(batch)
+                batch.clear()
+                copy
+            }
+            if (remaining.isNotEmpty()) database.updateOcrBatch(remaining)
+            Log.e(TAG, "OCR rescan failed", t)
+            SemanticIndexingStateHolder.update {
+                it.copy(
+                    isRunning = false,
+                    lastError = t.message ?: "OCR scan failed",
+                    stats = database.getStats()
+                )
+            }
+            throw t
+        }
+    }
+
+    private suspend fun extractOcrOnly(img: DeviceImage): String {
+        val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, img.id)
+        val bitmap = withContext(Dispatchers.IO) { loadUprightBitmap(uri, img.orientation) } ?: return ""
+        return try {
+            val inputImage = InputImage.fromBitmap(bitmap, 0)
+            textRecognizer.process(inputImage).await().text
+                .replace(Regex("\\s+"), " ")
+                .trim()
+        } catch (e: Exception) {
+            Log.w(TAG, "OCR rescan failed for ${img.id}", e)
+            ""
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
     fun close() {
         textRecognizer.close()
     }
@@ -356,7 +510,11 @@ class SemanticIndexer(
                 Size(MAX_DIMENSION, MAX_DIMENSION),
                 null
             )
-            if (maxOf(thumb.width, thumb.height) >= MIN_OCR_DIMENSION) {
+            val maxEdge = maxOf(thumb.width, thumb.height)
+            val minEdge = minOf(thumb.width, thumb.height)
+            // Reject narrow thumbnails on tall/wide memes so small caption text remains crisp for OCR
+            val sharpEnough = maxEdge >= MIN_OCR_DIMENSION && !(maxEdge >= 960 && minEdge < 480)
+            if (sharpEnough) {
                 return thumb
             }
             thumb.recycle()
@@ -404,9 +562,10 @@ class SemanticIndexer(
 
     companion object {
         private const val TAG = "SemanticIndexer"
-        private const val MAX_DIMENSION = 768
-        private const val MIN_OCR_DIMENSION = 420
+        private const val MAX_DIMENSION = 1280
+        private const val MIN_OCR_DIMENSION = 640
         private const val BATCH_SIZE = 40
         private const val WORKER_CONCURRENCY = 3
+        private const val OCR_WORKER_CONCURRENCY = 4
     }
 }

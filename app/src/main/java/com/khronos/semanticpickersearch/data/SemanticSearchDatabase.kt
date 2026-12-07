@@ -121,6 +121,48 @@ class SemanticSearchDatabase(context: Context) :
     }
 
     @Synchronized
+    fun updateOcrBatch(items: List<IndexedMedia>) {
+        if (items.isEmpty()) return
+        val db = writableDatabase
+        db.beginTransactionNonExclusive()
+        try {
+            val updateIndexStmt = db.compileStatement(
+                "UPDATE media_index SET ocr_text = ?, display_name = ?, bucket_name = ?, indexed_at = ? WHERE media_id = ?"
+            )
+            val deleteFtsStmt = db.compileStatement("DELETE FROM media_fts WHERE docid = ?")
+            val insertFtsStmt = db.compileStatement(
+                "INSERT INTO media_fts(docid, ocr_text, bucket_name, display_name) VALUES (?, ?, ?, ?)"
+            )
+            for (item in items) {
+                updateIndexStmt.clearBindings()
+                updateIndexStmt.bindString(1, item.ocrText)
+                updateIndexStmt.bindString(2, item.displayName)
+                updateIndexStmt.bindString(3, item.bucketName)
+                updateIndexStmt.bindLong(4, item.indexedAt)
+                updateIndexStmt.bindLong(5, item.mediaId)
+                updateIndexStmt.executeUpdateDelete()
+
+                deleteFtsStmt.clearBindings()
+                deleteFtsStmt.bindLong(1, item.mediaId)
+                deleteFtsStmt.executeUpdateDelete()
+
+                insertFtsStmt.clearBindings()
+                insertFtsStmt.bindLong(1, item.mediaId)
+                insertFtsStmt.bindString(2, item.ocrText)
+                insertFtsStmt.bindString(3, item.bucketName)
+                insertFtsStmt.bindString(4, item.displayName)
+                insertFtsStmt.executeInsert()
+            }
+            updateIndexStmt.close()
+            deleteFtsStmt.close()
+            insertFtsStmt.close()
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    @Synchronized
     fun getIndexedDates(): Map<Long, Long> {
         val map = HashMap<Long, Long>()
         readableDatabase.rawQuery(
@@ -199,10 +241,10 @@ class SemanticSearchDatabase(context: Context) :
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return emptyList()
 
-        val ocrIds = if (mode != SearchMode.SEMANTIC) {
-            queryOcrIds(trimmed, limit)
+        val ocrScores = if (mode != SearchMode.SEMANTIC) {
+            queryOcrTextScores(trimmed, maxOf(limit * 2, 250))
         } else {
-            emptySet()
+            emptyMap()
         }
 
         val simScores = if (mode != SearchMode.OCR_ONLY && textEmbedding != null) {
@@ -211,13 +253,20 @@ class SemanticSearchDatabase(context: Context) :
             emptyMap()
         }
 
+        val maxSim = simScores.values.maxOrNull() ?: 0f
+        val effectiveMin = if (maxSim >= 0.26f) {
+            maxOf(minSimilarity, maxSim - ADAPTIVE_SCORE_DROP)
+        } else {
+            minSimilarity
+        }
+
         val candidateIds = LinkedHashSet<Long>()
-        candidateIds.addAll(ocrIds)
+        candidateIds.addAll(ocrScores.keys)
 
         if (simScores.isNotEmpty()) {
             val rankedSemantic = simScores.entries
                 .asSequence()
-                .filter { it.value >= minSimilarity }
+                .filter { it.value >= effectiveMin }
                 .sortedByDescending { it.value }
                 .take(limit)
                 .map { it.key }
@@ -227,6 +276,12 @@ class SemanticSearchDatabase(context: Context) :
             }
         }
 
+        val metadataIds = if (mode != SearchMode.SEMANTIC && candidateIds.isEmpty()) {
+            queryMetadataIds(trimmed, limit).also { candidateIds.addAll(it) }
+        } else {
+            emptySet()
+        }
+
         if (candidateIds.isEmpty()) return emptyList()
 
         val mediaMap = fetchMediaByIds(candidateIds)
@@ -234,9 +289,11 @@ class SemanticSearchDatabase(context: Context) :
 
         for (id in candidateIds) {
             val media = mediaMap[id] ?: continue
-            val isOcr = id in ocrIds
+            val ocrBonus = ocrScores[id] ?: 0f
+            val isOcr = ocrBonus > 0f
+            val metaBonus = if (id in metadataIds) 0.12f else 0f
             val sim = simScores[id]
-            val combined = (if (isOcr) 1.0f else 0.0f) + (sim ?: 0.0f)
+            val combined = ocrBonus + metaBonus + (sim ?: 0.0f)
             hits.add(
                 SearchHit(
                     media = media,
@@ -251,16 +308,19 @@ class SemanticSearchDatabase(context: Context) :
         return if (hits.size > limit) hits.subList(0, limit) else hits
     }
 
-    private fun queryOcrIds(query: String, limit: Int): Set<Long> {
-        val out = LinkedHashSet<Long>()
+    private fun queryOcrTextScores(query: String, limit: Int): Map<Long, Float> {
+        val scores = LinkedHashMap<Long, Float>()
         val db = readableDatabase
         val tokens = query
             .split(Regex("\\s+"))
             .map { it.replace(Regex("[^\\p{L}\\p{N}_]"), "") }
             .filter { it.isNotEmpty() }
 
+        // 1. FTS4 token/prefix match restricted strictly to ocr_text column (ignores folder/bucket names)
         if (tokens.isNotEmpty()) {
-            val matchExpr = tokens.joinToString(" ") { t -> if (t.length >= 2) "$t*" else t }
+            val matchExpr = tokens.joinToString(" ") { t ->
+                if (t.length >= 2) "ocr_text:$t*" else "ocr_text:$t"
+            }
             val sql = """
                 SELECT m.media_id
                 FROM media_fts f
@@ -271,24 +331,61 @@ class SemanticSearchDatabase(context: Context) :
             """.trimIndent()
             try {
                 db.rawQuery(sql, arrayOf(matchExpr, limit.toString())).use { c ->
-                    while (c.moveToNext()) out.add(c.getLong(0))
+                    while (c.moveToNext()) {
+                        scores[c.getLong(0)] = 1.05f
+                    }
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "FTS4 match failed for '$matchExpr'", e)
+                Log.w(TAG, "FTS4 ocr_text match failed for '$matchExpr'", e)
             }
         }
 
-        if (out.isEmpty()) {
-            val likeArg = "%$query%"
+        // 2. Always run LIKE substring match on ocr_text so memes with punctuation, glued lines, or >120 prefix matches are found
+        val cleanLikeTokens = query.split(Regex("\\s+")).map { it.trim() }.filter { it.length >= 2 }
+        if (cleanLikeTokens.size > 1) {
+            val whereClause = cleanLikeTokens.joinToString(" AND ") { "ocr_text LIKE ?" }
+            val args = cleanLikeTokens.map { "%$it%" }.toTypedArray() + arrayOf(limit.toString())
             val sql = """
                 SELECT media_id FROM media_index
-                WHERE ocr_text LIKE ? OR bucket_name LIKE ? OR display_name LIKE ?
+                WHERE $whereClause
                 ORDER BY date_taken DESC, date_modified DESC
                 LIMIT ?
             """.trimIndent()
-            db.rawQuery(sql, arrayOf(likeArg, likeArg, likeArg, limit.toString())).use { c ->
-                while (c.moveToNext()) out.add(c.getLong(0))
+            db.rawQuery(sql, args).use { c ->
+                while (c.moveToNext()) {
+                    val id = c.getLong(0)
+                    scores[id] = maxOf(scores[id] ?: 0f, 1.15f)
+                }
             }
+        }
+
+        val phraseSql = """
+            SELECT media_id FROM media_index
+            WHERE ocr_text LIKE ?
+            ORDER BY date_taken DESC, date_modified DESC
+            LIMIT ?
+        """.trimIndent()
+        db.rawQuery(phraseSql, arrayOf("%$query%", limit.toString())).use { c ->
+            while (c.moveToNext()) {
+                val id = c.getLong(0)
+                scores[id] = maxOf(scores[id] ?: 0f, 1.35f)
+            }
+        }
+
+        return scores
+    }
+
+    private fun queryMetadataIds(query: String, limit: Int): Set<Long> {
+        val out = LinkedHashSet<Long>()
+        val likeArg = "%$query%"
+        val sql = """
+            SELECT media_id FROM media_index
+            WHERE bucket_name LIKE ? OR display_name LIKE ?
+            ORDER BY date_taken DESC, date_modified DESC
+            LIMIT ?
+        """.trimIndent()
+        readableDatabase.rawQuery(sql, arrayOf(likeArg, likeArg, limit.toString())).use { c ->
+            while (c.moveToNext()) out.add(c.getLong(0))
         }
         return out
     }
@@ -400,6 +497,7 @@ class SemanticSearchDatabase(context: Context) :
         private const val TAG = "SemanticSearchDB"
         private const val DB_NAME = "semantic_picker_search.db"
         private const val DB_VERSION = 1
-        const val DEFAULT_MIN_SIMILARITY = 0.18f
+        const val DEFAULT_MIN_SIMILARITY = 0.22f
+        private const val ADAPTIVE_SCORE_DROP = 0.065f
     }
 }
