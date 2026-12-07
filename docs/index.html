@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Semantic Picker Search — MobileCLIP-S0 + OCR for Android Photo Picker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="aurora-bg"></div>
+  <div class="grid-overlay"></div>
+
+  <div class="container">
+    <nav class="topbar">
+      <a class="brand-mini" href="#">
+        <span class="brand-dot"></span>
+        Semantic Picker Search
+      </a>
+      <div class="nav-links">
+        <a class="nav-pill" href="#screenshots">Screenshots</a>
+        <a class="nav-pill" href="#metrics">Graphs &amp; Telemetry</a>
+        <a class="nav-pill" href="#architecture">Architecture</a>
+        <a class="nav-pill" href="#setup">ADB Setup</a>
+        <a class="nav-pill" href="https://xiaon67.github.io/offline-picker-search/">Lighter OCR App &rarr;</a>
+      </div>
+    </nav>
+
+    <!-- Profile Card -->
+    <section class="profile-card">
+      <div class="hero-grid">
+        <div class="avatar-frame" aria-hidden="true">
+          <svg viewBox="0 0 108 108" width="94" height="94">
+            <path d="M36 16 L42 32 L58 38 L42 44 L36 60 L30 44 L14 38 L30 32 Z" fill="#fde047"/>
+            <circle cx="68" cy="70" r="18" fill="none" stroke="#64ffda" stroke-width="6.5"/>
+            <path d="M81 83 L93 95" stroke="#ffffff" stroke-width="7.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <div>
+          <div class="status-badge">
+            <span>&#9679;</span> 100% On-Device &bull; Android 13–16 CloudMediaProvider
+          </div>
+          <h1>Semantic Picker Search</h1>
+          <p class="tagline">
+            Describe scenes in plain English (<em>&ldquo;yellow scooter&rdquo;</em>, <em>&ldquo;handwritten notes&rdquo;</em>) or search text inside screenshots right inside Android&rsquo;s native System Photo Picker &mdash; powered by MobileCLIP-S0 ONNX Runtime + ML Kit OCR.
+          </p>
+
+          <div class="tag-row">
+            <span class="chip">MobileCLIP-S0 ONNX</span>
+            <span class="chip">512-dim INT8 Vectors</span>
+            <span class="chip gold">ML Kit OCR + FTS4</span>
+            <span class="chip">4 ABIs Universal APK</span>
+            <span class="chip">Jetpack Compose M3</span>
+          </div>
+
+          <div class="cta-row">
+            <a class="btn btn-primary" href="https://github.com/Xiaon67/semantic-picker-search/releases/download/v1.0.0/SemanticPickerSearch-v1.0.0-universal.apk">
+              Download APK (280.5 MiB)
+            </a>
+            <a class="btn btn-secondary" href="https://github.com/Xiaon67/semantic-picker-search">
+              View GitHub Source
+            </a>
+            <a class="btn btn-companion" href="https://xiaon67.github.io/offline-picker-search/">
+              Previous Lighter App (Offline Picker Search)
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Observed Telemetry -->
+    <section id="metrics">
+      <h2 class="section-title"><span class="accent-bar"></span>Measured On-Device Results &amp; Graphs</h2>
+      <p class="section-sub">Real benchmarks observed across a 13,220-photo gallery on Android 16 (arm64-v8a) and universal 4-ABI release packaging.</p>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value">4.1–4.4/s</div>
+          <div class="stat-label">Combined MobileCLIP-S0 + OCR encoding rate with single-flight Mutex</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">512 B</div>
+          <div class="stat-label">Quantized INT8 embedding per photo (~6.6 MiB RAM cache for 13.2k images)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">0 Dupes</div>
+          <div class="stat-label">Empty onQueryMedia() cursor preserves native MediaStore grid</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">280.5 MiB</div>
+          <div class="stat-label">Universal release APK (arm64-v8a, armeabi-v7a, x86, x86_64)</div>
+        </div>
+      </div>
+
+      <div class="glass-panel">
+        <div class="bars-two-col">
+          <div>
+            <h3 style="margin-top:0">Library Extraction Coverage (13,220 Photos)</h3>
+            <div class="bar-item">
+              <div class="bar-head"><span>Photos Indexed Locally</span><span>100% (13,220)</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:100%"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-head"><span>ML Kit Object/Scene Tag Rate</span><span>97.2% (12,844)</span></div>
+              <div class="bar-track"><div class="bar-fill cyan" style="width:97.2%"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-head"><span>Photos Containing OCR Text</span><span>65.9% (8,707)</span></div>
+              <div class="bar-track"><div class="bar-fill gold" style="width:65.9%"></div></div>
+            </div>
+          </div>
+
+          <div>
+            <h3 style="margin-top:0">Universal APK &amp; Weight Footprint</h3>
+            <div class="bar-item">
+              <div class="bar-head"><span>Semantic Picker Search (Total Universal APK)</span><span>280.5 MiB</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:100%"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-head"><span>Offline Picker Search (Previous Lighter APK)</span><span>128.6 MiB</span></div>
+              <div class="bar-track"><div class="bar-fill cyan" style="width:45.8%"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-head"><span>text_model_fp16.onnx + vision_model.onnx</span><span>124.5 MiB</span></div>
+              <div class="bar-track"><div class="bar-fill gold" style="width:44.4%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-panel">
+        <img class="svg-frame" src="assets/benchmarks-chart.svg" alt="Measured Telemetry and Package Footprint Chart" />
+      </div>
+    </section>
+
+    <!-- Architecture -->
+    <section id="architecture">
+      <h2 class="section-title"><span class="accent-bar"></span>Hybrid Pipeline Architecture</h2>
+      <p class="section-sub">Local vision vectors and FTS4 text search merge in one offline SQLite + Memory VectorIndex query engine.</p>
+      <div class="glass-panel">
+        <img class="svg-frame" src="assets/architecture-flow.svg" alt="MobileCLIP-S0 and ML Kit Architecture Diagram" />
+      </div>
+    </section>
+
+    <!-- Real Phone Screenshots -->
+    <section id="screenshots">
+      <h2 class="section-title"><span class="accent-bar"></span>Verified Phone Screenshots</h2>
+      <p class="section-sub">Click any screenshot to inspect full-size captures from Android 16.</p>
+      <div class="gallery-grid">
+        <figure class="phone-card" data-full="assets/screen-index.png">
+          <img src="assets/screen-index.png" alt="Indexing Dashboard Progress" />
+          <figcaption>Steady Monotonic Vector Progress (4.3/s)</figcaption>
+        </figure>
+        <figure class="phone-card" data-full="assets/screen-search.png">
+          <img src="assets/screen-search.png" alt="Semantic Search Result" />
+          <figcaption>In-App Query: &ldquo;yellow scooter&rdquo; (27%)</figcaption>
+        </figure>
+        <figure class="phone-card" data-full="assets/screen-system-picker.png">
+          <img src="assets/screen-system-picker.png" alt="Native System Photo Picker Results" />
+          <figcaption>Native Android System Photo Picker Search</figcaption>
+        </figure>
+        <figure class="phone-card" data-full="assets/screen-cloud-settings.png">
+          <img src="assets/screen-cloud-settings.png" alt="Android Cloud Media Settings" />
+          <figcaption>Side-by-Side Cloud Media Settings Selection</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Comparison Table -->
+    <section>
+      <h2 class="section-title"><span class="accent-bar"></span>Semantic vs. Offline Picker Search</h2>
+      <div class="glass-panel" style="overflow-x:auto">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>Semantic Picker Search (This App)</th>
+              <th>Offline Picker Search (Previous App)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Visual Search Engine</td>
+              <td>MobileCLIP-S0 ONNX (512-dim free-form NLP)</td>
+              <td>ML Kit Image Labeling (400+ fixed tags)</td>
+            </tr>
+            <tr>
+              <td>Text Recognition</td>
+              <td>ML Kit OCR 16.0.1 + SQLite FTS4</td>
+              <td>ML Kit OCR 16.0.1 + SQLite FTS4</td>
+            </tr>
+            <tr>
+              <td>Package Name</td>
+              <td><code>com.khronos.semanticpickersearch</code></td>
+              <td><code>com.khronos.pickersearch</code></td>
+            </tr>
+            <tr>
+              <td>Universal APK Size</td>
+              <td>280.5 MiB (4 ABIs)</td>
+              <td>128.6 MiB (4 ABIs)</td>
+            </tr>
+            <tr>
+              <td>Install Side-by-Side</td>
+              <td colspan="2">Yes &mdash; separate app IDs, launcher icons, and databases</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Lorebook-style Collapsible Setup Cards -->
+    <section id="setup">
+      <h2 class="section-title"><span class="accent-bar"></span>Setup &amp; Technical Deep Dive</h2>
+
+      <details class="lore-card" open>
+        <summary>1. One-Time ADB Setup for System Photo Picker</summary>
+        <div class="lore-body">
+          <p>Android&rsquo;s <code>MediaProvider</code> only surfaces user-installed <code>CloudMediaProvider</code> apps listed in <code>mediaprovider/allowed_cloud_providers</code>. Allowlist both companion apps with USB Debugging:</p>
+          <div class="code-wrap">
+            <button class="copy-btn" data-copy="adb shell device_config put mediaprovider cloud_media_feature_enabled true&#10;adb shell device_config put mediaprovider allowed_cloud_providers com.khronos.semanticpickersearch,com.khronos.pickersearch,com.google.android.apps.photos">Copy</button>
+<pre>adb shell device_config put mediaprovider cloud_media_feature_enabled true
+adb shell device_config put mediaprovider allowed_cloud_providers com.khronos.semanticpickersearch,com.khronos.pickersearch,com.google.android.apps.photos</pre>
+          </div>
+          <p>If GMS background sync resets overrides, lock them with <code>adb shell cmd device_config set_sync_disabled_for_tests persistent</code> and restart MediaProvider if needed with <code>adb shell am force-stop com.google.android.providers.media.module</code>.</p>
+        </div>
+      </details>
+
+      <details class="lore-card">
+        <summary>2. Why We Built a Custom CloudMediaProvider Instead of Editing System Apps</summary>
+        <div class="lore-body">
+          <p>Many OEM ROMs disable <code>allowed_cloud_providers</code> (causing Photo Picker Settings to crash with <code>ActivityNotFoundException</code>) and gate local search behind privileged system overlays or Android 17 flags. By implementing <code>android.content.action.CLOUD_MEDIA_PROVIDER</code> with an empty <code>onQueryMedia()</code> cursor and returning matching <code>MEDIA_STORE_URI</code> rows in <code>onSearchMedia()</code>, Android&rsquo;s Photo Picker shows the Search bar cleanly across all apps without duplicating photos.</p>
+        </div>
+      </details>
+
+      <details class="lore-card">
+        <summary>3. Why Vision Uses FP32 While Text Uses FP16 ONNX</summary>
+        <div class="lore-body">
+          <p><code>Xenova/mobileclip_s0</code> INT8 ONNX models use <code>ConvInteger(10)</code> operators unsupported by default ONNX Runtime Android, and <code>vision_model_fp16.onnx</code> overflows FP16 bounds during vision feature extraction (producing <code>NaN</code>). Pairing FP32 <code>vision_model.onnx</code> (43.4 MiB) with FP16 <code>text_model_fp16.onnx</code> (81.0 MiB) keeps outputs finite and accurate on device while minimizing APK bloat.</p>
+        </div>
+      </details>
+    </section>
+
+    <footer>
+      Built by <a href="https://github.com/Xiaon67">Xiaon67</a> &bull;
+      <a href="https://github.com/Xiaon67/semantic-picker-search">Semantic Picker Search Repo</a> &bull;
+      <a href="https://github.com/Xiaon67/offline-picker-search">Offline Picker Search Repo</a> &bull;
+      MIT License
+    </footer>
+  </div>
+
+  <div class="lightbox" id="lightbox">
+    <img id="lightbox-img" alt="Screenshot Preview" />
+  </div>
+
+  <script>
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        navigator.clipboard.writeText(btn.dataset.copy);
+        const old = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = old; }, 1600);
+      });
+    });
+
+    const box = document.getElementById('lightbox');
+    const boxImg = document.getElementById('lightbox-img');
+    document.querySelectorAll('.phone-card').forEach(card => {
+      card.addEventListener('click', () => {
+        boxImg.src = card.dataset.full;
+        box.classList.add('open');
+      });
+    });
+    box.addEventListener('click', () => box.classList.remove('open'));
+  </script>
+</body>
+</html>

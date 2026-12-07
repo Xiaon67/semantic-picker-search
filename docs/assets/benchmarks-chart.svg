@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440" role="img" aria-label="Measured Telemetry and Universal APK Breakdown">
+  <defs>
+    <linearGradient id="bgStats" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070b10"/>
+      <stop offset="100%" stop-color="#0d1518"/>
+    </linearGradient>
+    <linearGradient id="barEmerald" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <linearGradient id="barCyan" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="barGold" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#fde047"/>
+    </linearGradient>
+    <linearGradient id="barViolet" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#c084fc"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="440" rx="24" fill="url(#bgStats)" stroke="#1e293b" stroke-width="1.5"/>
+
+  <text x="44" y="46" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="800" fill="#f8fafc">MEASURED TELEMETRY &amp; PACKAGE FOOTPRINT</text>
+  <text x="44" y="70" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#94a3b8">Observed on-device across a real 13,220-image gallery (Android 16, arm64-v8a) and universal 4-ABI release builds.</text>
+
+  <!-- Left Panel: Universal APK Comparison & Model Weights -->
+  <g transform="translate(44, 98)">
+    <rect width="540" height="304" rx="18" fill="#0f1722" stroke="#334155" stroke-width="1.2"/>
+    <text x="24" y="36" font-family="Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#e2e8f0">Universal Release APK &amp; Bundled ONNX Assets</text>
+
+    <!-- Row 1: Semantic APK -->
+    <text x="24" y="76" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="700" fill="#6ee7b7">Semantic Picker Search (4 ABIs + CLIP + OCR)</text>
+    <text x="516" y="76" text-anchor="end" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="800" fill="#ecfdf5">280.5 MiB</text>
+    <rect x="24" y="86" width="492" height="18" rx="9" fill="#1e293b"/>
+    <rect x="24" y="86" width="492" height="18" rx="9" fill="url(#barEmerald)"/>
+
+    <!-- Row 2: Offline APK -->
+    <text x="24" y="132" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="700" fill="#7dd3fc">Offline Picker Search (4 ABIs + ML Kit Labels + OCR)</text>
+    <text x="516" y="132" text-anchor="end" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="800" fill="#f0f9ff">128.6 MiB</text>
+    <rect x="24" y="142" width="492" height="18" rx="9" fill="#1e293b"/>
+    <rect x="24" y="142" width="225" height="18" rx="9" fill="url(#barCyan)"/>
+
+    <!-- Divider -->
+    <line x1="24" y1="180" x2="516" y2="180" stroke="#1e293b" stroke-width="1.5"/>
+    <text x="24" y="206" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#94a3b8">MOBILECLIP-S0 ONNX ASSETS INSIDE APK</text>
+
+    <!-- Text model -->
+    <text x="24" y="232" font-family="Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#fef08a">text_model_fp16.onnx (FP16)</text>
+    <text x="516" y="232" text-anchor="end" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#fef08a">81.0 MiB</text>
+    <rect x="24" y="240" width="492" height="12" rx="6" fill="#1e293b"/>
+    <rect x="24" y="240" width="142" height="12" rx="6" fill="url(#barGold)"/>
+
+    <!-- Vision model -->
+    <text x="24" y="274" font-family="Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#d8b4fe">vision_model.onnx (FP32) + tokenizer.json (2.1 MiB)</text>
+    <text x="516" y="274" text-anchor="end" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#d8b4fe">43.4 MiB</text>
+    <rect x="24" y="282" width="492" height="12" rx="6" fill="#1e293b"/>
+    <rect x="24" y="282" width="76" height="12" rx="6" fill="url(#barViolet)"/>
+  </g>
+
+  <!-- Right Panel: Gallery Coverage & Speed -->
+  <g transform="translate(616, 98)">
+    <rect width="540" height="304" rx="18" fill="#0f1722" stroke="#334155" stroke-width="1.2"/>
+    <text x="24" y="36" font-family="Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#e2e8f0">Measured On-Device Index Yield (13,220 Photos)</text>
+
+    <!-- Stat Badges -->
+    <g transform="translate(24, 58)">
+      <rect width="154" height="74" rx="14" fill="#0d2620" stroke="#34d399" stroke-opacity="0.45"/>
+      <text x="77" y="34" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="24" font-weight="800" fill="#34d399">4.1–4.4/s</text>
+      <text x="77" y="56" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="600" fill="#a7f3d0">MobileCLIP + OCR</text>
+
+      <rect x="169" width="154" height="74" rx="14" fill="#111f32" stroke="#38bdf8" stroke-opacity="0.45"/>
+      <text x="246" y="34" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="24" font-weight="800" fill="#38bdf8">512 B</text>
+      <text x="246" y="56" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="600" fill="#bae6fd">Vector Size / Photo</text>
+
+      <rect x="338" width="154" height="74" rx="14" fill="#231f10" stroke="#fde047" stroke-opacity="0.45"/>
+      <text x="415" y="34" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="24" font-weight="800" fill="#fde047">~6.6 MiB</text>
+      <text x="415" y="56" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="600" fill="#fef08a">RAM Cache / 13.2k</text>
+    </g>
+
+    <!-- Coverage Bars -->
+    <text x="24" y="168" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="700" fill="#cbd5e1">Photos Indexed on Device (13,220 / 13,220)</text>
+    <text x="516" y="168" text-anchor="end" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="800" fill="#34d399">100%</text>
+    <rect x="24" y="178" width="492" height="14" rx="7" fill="#1e293b"/>
+    <rect x="24" y="178" width="492" height="14" rx="7" fill="url(#barEmerald)"/>
+
+    <text x="24" y="218" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="700" fill="#cbd5e1">ML Kit Scene/Object Tag Coverage (12,844 / 13,220)</text>
+    <text x="516" y="218" text-anchor="end" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="800" fill="#38bdf8">97.2%</text>
+    <rect x="24" y="228" width="492" height="14" rx="7" fill="#1e293b"/>
+    <rect x="24" y="228" width="478" height="14" rx="7" fill="url(#barCyan)"/>
+
+    <text x="24" y="268" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="700" fill="#cbd5e1">Photos Containing Extractable OCR Text (8,707 / 13,220)</text>
+    <text x="516" y="268" text-anchor="end" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="800" fill="#fde047">65.9%</text>
+    <rect x="24" y="278" width="492" height="14" rx="7" fill="#1e293b"/>
+    <rect x="24" y="278" width="324" height="14" rx="7" fill="url(#barGold)"/>
+  </g>
+</svg>

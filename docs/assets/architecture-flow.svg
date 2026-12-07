@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440" role="img" aria-label="Semantic Picker Search Hybrid Architecture Flow">
+  <defs>
+    <linearGradient id="bgArch" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#080c12"/>
+      <stop offset="100%" stop-color="#0d161b"/>
+    </linearGradient>
+    <linearGradient id="cardMint" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#112221"/>
+      <stop offset="100%" stop-color="#0c1718"/>
+    </linearGradient>
+    <linearGradient id="cardGold" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#221e10"/>
+      <stop offset="100%" stop-color="#16140c"/>
+    </linearGradient>
+    <marker id="arrowMint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrowGold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fde047"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="440" rx="24" fill="url(#bgArch)" stroke="#1e293b" stroke-width="1.5"/>
+
+  <text x="44" y="48" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="800" fill="#f8fafc">ON-DEVICE HYBRID PIPELINE</text>
+  <text x="44" y="74" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="500" fill="#94a3b8">Single-flight Mutex worker indexes local photos once, queries in milliseconds, and joins directly to MediaStore URIs without duplicating media.</text>
+
+  <!-- Node 1: Local Photos -->
+  <g transform="translate(44, 118)">
+    <rect width="205" height="250" rx="18" fill="#101826" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.5"/>
+    <text x="20" y="36" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#38bdf8">1. LOCAL SOURCE</text>
+    <text x="20" y="64" font-family="Segoe UI, sans-serif" font-size="19" font-weight="800" fill="#f1f5f9">MediaStore</text>
+    <text x="20" y="92" font-family="Segoe UI, sans-serif" font-size="13" fill="#94a3b8">Hardware thumbnails</text>
+    <text x="20" y="112" font-family="Segoe UI, sans-serif" font-size="13" fill="#94a3b8">(loadThumbnail 768px)</text>
+    <rect x="20" y="138" width="165" height="38" rx="10" fill="#0f293a" stroke="#38bdf8" stroke-opacity="0.3"/>
+    <text x="102" y="162" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="700" fill="#bae6fd">ContentUriTrigger</text>
+    <rect x="20" y="188" width="165" height="38" rx="10" fill="#132230" stroke="#64748b" stroke-opacity="0.35"/>
+    <text x="102" y="212" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="600" fill="#cbd5e1">Single-Flight Mutex</text>
+  </g>
+
+  <!-- Connectors 1 -> 2A & 2B -->
+  <path d="M 249 195 L 315 162" stroke="#34d399" stroke-width="2.2" fill="none" marker-end="url(#arrowMint)"/>
+  <path d="M 249 280 L 315 316" stroke="#fde047" stroke-width="2.2" fill="none" marker-end="url(#arrowGold)"/>
+
+  <!-- Node 2A: Vision ONNX -->
+  <g transform="translate(322, 108)">
+    <rect width="265" height="122" rx="18" fill="url(#cardMint)" stroke="#34d399" stroke-opacity="0.6" stroke-width="1.5"/>
+    <text x="20" y="32" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="700" fill="#34d399">2A. VISION ENCODER (FP32)</text>
+    <text x="20" y="58" font-family="Segoe UI, sans-serif" font-size="17" font-weight="800" fill="#ecfdf5">MobileCLIP-S0 Vision</text>
+    <text x="20" y="82" font-family="Segoe UI, sans-serif" font-size="13" fill="#a7f3d0">256x256 CHW rescale (1/255)</text>
+    <text x="20" y="102" font-family="Segoe UI, sans-serif" font-size="13" fill="#6ee7b7">L2 normalize -&gt; INT8 [512-dim]</text>
+  </g>
+
+  <!-- Node 2B: ML Kit OCR -->
+  <g transform="translate(322, 254)">
+    <rect width="265" height="122" rx="18" fill="url(#cardGold)" stroke="#fde047" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="20" y="32" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="700" fill="#fde047">2B. TEXT RECOGNITION</text>
+    <text x="20" y="58" font-family="Segoe UI, sans-serif" font-size="17" font-weight="800" fill="#fefce8">ML Kit Latin OCR</text>
+    <text x="20" y="82" font-family="Segoe UI, sans-serif" font-size="13" fill="#fef08a">Extracts screenshots, notes,</text>
+    <text x="20" y="102" font-family="Segoe UI, sans-serif" font-size="13" fill="#fde047">receipts, documents &amp; signs</text>
+  </g>
+
+  <!-- Connectors 2 -> 3 -->
+  <path d="M 587 168 L 647 205" stroke="#34d399" stroke-width="2.2" fill="none" marker-end="url(#arrowMint)"/>
+  <path d="M 587 314 L 647 278" stroke="#fde047" stroke-width="2.2" fill="none" marker-end="url(#arrowGold)"/>
+
+  <!-- Node 3: SQLite + VectorIndex -->
+  <g transform="translate(654, 118)">
+    <rect width="236" height="250" rx="18" fill="#101a20" stroke="#64ffda" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="20" y="36" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#64ffda">3. HYBRID INDEX</text>
+    <text x="20" y="64" font-family="Segoe UI, sans-serif" font-size="18" font-weight="800" fill="#f8fafc">SQLite WAL + FTS4</text>
+    <rect x="20" y="84" width="196" height="62" rx="12" fill="#0f2924" stroke="#34d399" stroke-opacity="0.35"/>
+    <text x="32" y="108" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#a7f3d0">Flat VectorIndex Cache</text>
+    <text x="32" y="128" font-family="Segoe UI, sans-serif" font-size="12" fill="#6ee7b7">Cosine dot-product (512B/img)</text>
+
+    <rect x="20" y="158" width="196" height="68" rx="12" fill="#1e1c11" stroke="#fde047" stroke-opacity="0.35"/>
+    <text x="32" y="182" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#fef08a">CLIP Text FP16 + FTS4</text>
+    <text x="32" y="202" font-family="Segoe UI, sans-serif" font-size="12" fill="#fde047">BPE tokenizer + prefix/LIKE</text>
+    <text x="32" y="218" font-family="Segoe UI, sans-serif" font-size="11.5" fill="#cbd5e1">Hybrid score = OCR + cosine</text>
+  </g>
+
+  <!-- Connector 3 -> 4 -->
+  <path d="M 890 242 L 948 242" stroke="#34d399" stroke-width="2.4" fill="none" marker-end="url(#arrowMint)"/>
+
+  <!-- Node 4: System Photo Picker -->
+  <g transform="translate(955, 118)">
+    <rect width="202" height="250" rx="18" fill="#111d24" stroke="#34d399" stroke-opacity="0.7" stroke-width="1.8"/>
+    <text x="18" y="36" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#34d399">4. SYSTEM PICKER</text>
+    <text x="18" y="64" font-family="Segoe UI, sans-serif" font-size="17" font-weight="800" fill="#ffffff">CloudMediaProvider</text>
+    <text x="18" y="94" font-family="Segoe UI, sans-serif" font-size="12.5" fill="#cbd5e1">onQueryMedia(): 0 rows</text>
+    <text x="18" y="114" font-family="Segoe UI, sans-serif" font-size="12.5" fill="#6ee7b7">(Zero gallery duplicates!)</text>
+    <rect x="18" y="138" width="166" height="88" rx="12" fill="#0d2922" stroke="#34d399" stroke-opacity="0.45"/>
+    <text x="30" y="164" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#ecfdf5">onSearchMedia()</text>
+    <text x="30" y="186" font-family="Segoe UI, sans-serif" font-size="12" fill="#a7f3d0">Returns MEDIA_STORE_URI</text>
+    <text x="30" y="206" font-family="Segoe UI, sans-serif" font-size="12" fill="#a7f3d0">in any app's Photo Picker</text>
+  </g>
+</svg>
